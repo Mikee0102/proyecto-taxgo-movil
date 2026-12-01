@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../models/user_model.dart';
+import 'biometric_service.dart';
 
 class AuthService {
   // 1. Instancia estática privada de la clase
@@ -86,6 +87,7 @@ class AuthService {
     required String email,
     required String password,
     required String name,
+    bool termsAccepted = false,
   }) async {
     final cred = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
@@ -99,6 +101,7 @@ class AuthService {
       name: name,
       email: email.trim(),
       avatarUrl: null,
+      termsAccepted: termsAccepted,
     );
 
     return cred;
@@ -153,6 +156,7 @@ class AuthService {
     required String name,
     required String email,
     String? avatarUrl,
+    bool termsAccepted = false,
   }) async {
     final userRef = _db.collection('users').doc(uid);
     final doc = await userRef.get();
@@ -163,6 +167,7 @@ class AuthService {
         'email': email,
         'avatarUrl': avatarUrl,
         'role': 'user',
+        if (termsAccepted) 'termsAcceptedAt': FieldValue.serverTimestamp(),
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
@@ -175,8 +180,22 @@ class AuthService {
     }
   }
 
+  Future<bool> hasAcceptedTerms(String uid) async {
+    final doc = await _db.collection('users').doc(uid).get();
+    if (!doc.exists) return false;
+    return doc.data()?.containsKey('termsAcceptedAt') ?? false;
+  }
+
+  Future<void> acceptTerms(String uid) async {
+    await _db.collection('users').doc(uid).set({
+      'termsAcceptedAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
   // 5. Cerrar sesión
   Future<void> signOut() async {
+    BiometricService.clearSession();
     await _googleSignIn.signOut();
     await _auth.signOut();
   }
