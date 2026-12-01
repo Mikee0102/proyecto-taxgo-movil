@@ -50,7 +50,10 @@ class GlassSurface extends StatelessWidget {
                 width: 1,
               ),
             ),
-            child: child,
+            child: Material(
+              type: MaterialType.transparency,
+              child: child,
+            ),
           ),
         ),
       ),
