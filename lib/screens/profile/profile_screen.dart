@@ -552,10 +552,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Divider(height: 1, color: AppColors.border),
                           SwitchListTile(
                             title: const Text(
-                              'Bloquear itinerarios con huella',
+                              'Bloquear aplicación con huella',
                             ),
                             subtitle: const Text(
-                              'Solicitar huella o PIN al abrir tus rutas guardadas',
+                              'Solicitar huella o PIN al abrir la aplicación',
                             ),
                             secondary: const Icon(Icons.fingerprint),
                             value: _isItineraryLocked,
