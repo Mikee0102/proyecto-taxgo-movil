@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import '../widgets/app_lock_wrapper.dart';
 import 'app_routes.dart';
 
 class AuthGuard extends StatefulWidget {
@@ -75,6 +76,7 @@ class _AuthGuardState extends State<AuthGuard> {
           );
         }
 
+        // Si no hay sesión (o cerró sesión), redirige al login como siempre
         if (snapshot.data == null) {
           _redirectToLogin();
           return const Scaffold(
@@ -82,8 +84,15 @@ class _AuthGuardState extends State<AuthGuard> {
           );
         }
 
+        // Si mantiene la sesión activa, exige huella/PIN si está habilitado en el perfil
         _isRedirecting = false;
-        return widget.child;
+        return AppLockWrapper(
+          onSignOut: () async {
+            await AuthService().signOut();
+            _redirectToLogin();
+          },
+          child: widget.child,
+        );
       },
     );
   }

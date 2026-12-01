@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class BiometricService {
   static final LocalAuthentication _auth = LocalAuthentication();
-  static const String _prefKey = 'lock_itinerary_enabled';
+  static const String _prefKey = 'lock_app_enabled';
 
   static DateTime? _lastUnlockedTime;
   static const Duration _gracePeriod = Duration(minutes: 3);
@@ -13,7 +13,7 @@ class BiometricService {
 
   /// Verifica si el teléfono tiene sensor biométrico o bloqueo de pantalla (PIN/Patrón)
   static Future<bool> isBiometricAvailable() async {
-    if (kIsWeb) return false; // local_auth no está soportado en Web
+    if (kIsWeb) return false;
 
     try {
       final bool canAuthenticateWithBiometrics = await _auth.canCheckBiometrics;
@@ -34,12 +34,11 @@ class BiometricService {
   /// Activa o desactiva la preferencia (pide autenticación al activarlo)
   static Future<bool> setLockEnabled(bool value) async {
     if (value) {
-      // Verifica primero que el dispositivo tenga algún método de seguridad configurado
       final available = await isBiometricAvailable();
       if (!available) return false;
 
       final authenticated = await authenticate(
-        reason: 'Confirma tu identidad para activar el bloqueo de itinerarios',
+        reason: 'Confirma tu identidad para activar el bloqueo de la aplicación',
         forceAuth: true,
       );
       if (!authenticated) return false;
@@ -48,7 +47,6 @@ class BiometricService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_prefKey, value);
 
-    // Si se desactiva el bloqueo, limpiamos la marca de tiempo
     if (!value) {
       clearSession();
     }
@@ -57,19 +55,17 @@ class BiometricService {
 
   /// Ejecuta la validación biométrica (con respaldo de PIN/Patrón del teléfono)
   static Future<bool> authenticate({
-    String reason = 'Verifica tu identidad para ver tu itinerario',
+    String reason = 'Verifica tu identidad para abrir Tlax.Go',
     bool forceAuth = false,
   }) async {
     if (kIsWeb) return true;
 
-    // 1. Validar tiempo de gracia
     if (!forceAuth && _lastUnlockedTime != null) {
       if (DateTime.now().difference(_lastUnlockedTime!) < _gracePeriod) {
         return true;
       }
     }
 
-    // 2. Evitar múltiples llamadas simultáneas al sensor
     if (_isAuthenticating) return false;
     _isAuthenticating = true;
 
@@ -92,7 +88,7 @@ class BiometricService {
     }
   }
 
-  /// Llamar al cerrar sesión en AuthService.signOut()
+  /// Llamar al cerrar sesión para limpiar el tiempo de gracia
   static void clearSession() {
     _lastUnlockedTime = null;
   }
