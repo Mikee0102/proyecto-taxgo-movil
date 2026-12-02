@@ -257,7 +257,7 @@ class PlaceDetailCard extends StatelessWidget {
                 ),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.accent,
-                  foregroundColor: AppColors.navy,
+                  foregroundColor: AppColors.onPrimary,
                   minimumSize: const Size.fromHeight(46),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),

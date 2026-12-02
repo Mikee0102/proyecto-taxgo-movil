@@ -29,14 +29,14 @@ class AppPalette {
   static const tlaxGo = AppPalette(
     id: 'original',
     name: 'Tlax.Go',
-    primary: Color(0xFF071126),
-    navy: Color(0xFF060B1D),
-    accent: Color(0xFF12BDF2),
-    accentLight: Color(0xFF29C6F6),
-    accentDark: Color(0xFF078EB9),
-    heroTop: Color(0xFF071126),
-    heroBorder: Color(0xFF12BDF2),
-    heroText: Color(0xFFB7C4DA),
+    primary: Color(0xFF3B6E8C),
+    navy: Color(0xFF0D1318),
+    accent: Color(0xFF3B6E8C),
+    accentLight: Color(0xFF6DA4C4),
+    accentDark: Color(0xFF23465B),
+    heroTop: Color(0xFF1A242E),
+    heroBorder: Color(0x1AFFFFFF),
+    heroText: Color(0xFF8E9EAB),
   );
 }
 

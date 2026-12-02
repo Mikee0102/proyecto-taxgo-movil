@@ -278,7 +278,7 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         backgroundColor: AppColors.headerGlass,
-        foregroundColor: AppColors.onHeader,
+        foregroundColor: AppColors.glassText,
         elevation: 0,
         actions: [
           if (widget.onSignOut != null)
@@ -333,17 +333,18 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                     onSelected: (_) {
                       setState(() => _mostrarSoloMeGusta = false);
                     },
-                    selectedColor: AppColors.accent.withValues(alpha: 0.18),
+                    backgroundColor: AppColors.glassSurface,
+                    selectedColor: AppColors.accentSecondary,
                     side: BorderSide(
                       color: !_mostrarSoloMeGusta
                           ? AppColors.accent
-                          : AppColors.border,
-                      width: !_mostrarSoloMeGusta ? 1.5 : 1,
+                          : AppColors.glassBorder,
+                      width: AppColors.glassBorderWidth,
                     ),
                     labelStyle: TextStyle(
                       color: _mostrarSoloMeGusta
                           ? AppColors.muted
-                          : AppColors.textStrong,
+                          : AppColors.onAccentSecondary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -372,16 +373,17 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                       }
                       setState(() => _mostrarSoloMeGusta = selected);
                     },
-                    selectedColor: AppColors.accent.withValues(alpha: 0.18),
+                    backgroundColor: AppColors.glassSurface,
+                    selectedColor: AppColors.accentSecondary,
                     side: BorderSide(
                       color: _mostrarSoloMeGusta
                           ? AppColors.accent
-                          : AppColors.border,
-                      width: _mostrarSoloMeGusta ? 1.5 : 1,
+                          : AppColors.glassBorder,
+                      width: AppColors.glassBorderWidth,
                     ),
                     labelStyle: TextStyle(
                       color: _mostrarSoloMeGusta
-                          ? AppColors.textStrong
+                          ? AppColors.onAccentSecondary
                           : AppColors.muted,
                       fontWeight: FontWeight.w700,
                     ),
@@ -594,7 +596,7 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
               Text(
                 'Tu próxima aventura\nempieza aquí',
                 style: TextStyle(
-                  color: AppColors.onHero,
+                  color: AppColors.itineraryText,
                   fontSize: 25,
                   height: 1.15,
                   fontWeight: FontWeight.w800,
@@ -715,12 +717,12 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: AppColors.onHero.withValues(alpha: 0.14),
+                        color: AppColors.itineraryText.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(15),
                       ),
                       child: Icon(
                         Icons.map_rounded,
-                        color: AppColors.onHero,
+                        color: AppColors.itineraryText,
                         size: 26,
                       ),
                     ),
@@ -734,7 +736,9 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                                 ? 'RECORRIDO RECOMENDADO'
                                 : '${dias.length} ${dias.length == 1 ? 'DÍA' : 'DÍAS'} DE RECORRIDO',
                             style: TextStyle(
-                              color: AppColors.onHero.withValues(alpha: 0.72),
+                              color: AppColors.itineraryText.withValues(
+                                alpha: 0.72,
+                              ),
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.7,
@@ -746,7 +750,7 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: AppColors.onHero,
+                              color: AppColors.itineraryText,
                               fontSize: 18,
                               height: 1.15,
                               fontWeight: FontWeight.w800,
@@ -768,10 +772,10 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                       style: IconButton.styleFrom(
                         foregroundColor: isLiked
                             ? AppColors.accentLight
-                            : AppColors.onHero,
+                            : AppColors.itineraryText,
                         backgroundColor: isLiked
                             ? AppColors.accent.withValues(alpha: 0.16)
-                            : AppColors.onHero.withValues(alpha: 0.12),
+                            : AppColors.itineraryText.withValues(alpha: 0.12),
                         shape: const CircleBorder(),
                       ),
                       icon: Icon(
@@ -972,7 +976,7 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: AppColors.onHero,
+                                color: AppColors.itineraryText,
                                 fontSize: 20,
                                 height: 1.15,
                                 fontWeight: FontWeight.w800,
@@ -1037,7 +1041,7 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                       Text(
                         'Actividades del recorrido',
                         style: TextStyle(
-                          color: AppColors.onHero,
+                          color: AppColors.itineraryText,
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
                         ),
@@ -1122,7 +1126,7 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                 child: Text(
                   nombreDia,
                   style: TextStyle(
-                    color: AppColors.onHero,
+                    color: AppColors.itineraryText,
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                   ),
@@ -1185,7 +1189,7 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                           Text(
                             titulo,
                             style: TextStyle(
-                              color: AppColors.onHero,
+                              color: AppColors.itineraryText,
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                             ),

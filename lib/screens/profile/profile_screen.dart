@@ -312,7 +312,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: AppThemeController.instance.isLightMode
-                            ? const [Color(0xFF0C3970), Color(0xFF0879B5)]
+                            ? [AppColors.accentDark, AppColors.accent]
                             : [AppColors.heroTop, AppColors.heroBottom],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
@@ -396,12 +396,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                               height: 17,
                                               child: CircularProgressIndicator(
                                                 strokeWidth: 2,
-                                                color: AppColors.navy,
+                                                color: AppColors.onPrimary,
                                               ),
                                             )
                                           : Icon(
                                               Icons.camera_alt_rounded,
-                                              color: AppColors.navy,
+                                              color: AppColors.onPrimary,
                                               size: 19,
                                             ),
                                     ),
@@ -590,7 +590,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       title: const Text('Modo claro'),
                       subtitle: const Text(
-                        'Cambia la luz de las superficies sin alterar la marca',
+                        'Alterna entre el tema claro y oscuro de Tlax.Go',
                       ),
                       value: AppThemeController.instance.isLightMode,
                       onChanged: _setLightMode,
@@ -627,7 +627,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       decoration: BoxDecoration(
         color: AppColors.profileSurface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.profileBorder, width: 1.2),
+        border: Border.all(
+          color: AppColors.profileBorder,
+          width: AppColors.glassBorderWidth,
+        ),
         boxShadow: [
           BoxShadow(
             color: AppColors.navy.withValues(alpha: 0.08),

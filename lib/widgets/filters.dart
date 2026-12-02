@@ -40,13 +40,13 @@ class Filters extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isActive
                       ? AppColors.accent
-                      : AppColors.headerGlass,
+                      : AppColors.accentSecondary,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: isActive
-                        ? AppColors.accentLight
+                        ? AppColors.accent
                         : AppColors.glassBorder,
-                    width: 1,
+                    width: AppColors.glassBorderWidth,
                   ),
                   boxShadow: isActive
                       ? [
@@ -69,8 +69,8 @@ class Filters extends StatelessWidget {
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: isActive
-                            ? AppColors.navy
-                            : AppColors.onHeader,
+                            ? AppColors.onPrimary
+                            : AppColors.onAccentSecondary,
                       ),
                     ),
                   ],

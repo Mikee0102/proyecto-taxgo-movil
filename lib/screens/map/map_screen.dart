@@ -530,7 +530,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                           child: IconButton(
                             tooltip: 'Cerrar sesión',
                             onPressed: widget.onSignOut,
-                            color: AppColors.onHeader,
+                            color: AppColors.glassText,
                             icon: const Icon(Icons.logout_rounded),
                           ),
                         ),
@@ -556,7 +556,6 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                       ),
                       borderRadius: BorderRadius.circular(20),
                       tintColor: AppColors.headerGlass,
-                      borderColor: AppColors.accentLight.withValues(alpha: 0.3),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -568,7 +567,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                           Text(
                             'Sin conexión. El mapa puede no cargarse.',
                             style: TextStyle(
-                              color: AppColors.onHeader,
+                              color: AppColors.glassText,
                               fontSize: 12,
                             ),
                           ),
@@ -584,7 +583,6 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                       ),
                       borderRadius: BorderRadius.circular(20),
                       tintColor: AppColors.headerGlass,
-                      borderColor: AppColors.accentLight.withValues(alpha: 0.3),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -600,7 +598,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                           Text(
                             'Cargando atractivos de Tlaxcala...',
                             style: TextStyle(
-                              color: AppColors.onHeader,
+                              color: AppColors.glassText,
                               fontSize: 12,
                             ),
                           ),
@@ -696,14 +694,14 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
             onPressed: _isLoadingPlaces ? null : _refreshMap,
             tooltip: 'Actualizar mapa',
             backgroundColor: AppColors.accent,
-            foregroundColor: AppColors.navy,
+            foregroundColor: AppColors.onPrimary,
             child: _isLoadingPlaces
                 ? SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: AppColors.navy,
+                      color: AppColors.onPrimary,
                     ),
                   )
                 : const Icon(Icons.refresh_rounded),

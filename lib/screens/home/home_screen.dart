@@ -231,8 +231,6 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: GlassSurface(
                 borderRadius: BorderRadius.circular(26),
-                tintColor: AppColors.headerGlass,
-                borderColor: AppColors.accentLight.withValues(alpha: 0.32),
                 child: NavigationBarTheme(
                   data: NavigationBarThemeData(
                     backgroundColor: Colors.transparent,
@@ -241,15 +239,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     iconTheme: WidgetStateProperty.resolveWith((states) {
                       return IconThemeData(
                         color: states.contains(WidgetState.selected)
-                            ? AppColors.onHeader
-                            : AppColors.onHeader.withValues(alpha: 0.82),
+                            ? AppColors.glassText
+                            : AppColors.glassText.withValues(alpha: 0.82),
                       );
                     }),
                     labelTextStyle: WidgetStateProperty.resolveWith((states) {
                       return TextStyle(
                         color: states.contains(WidgetState.selected)
-                            ? AppColors.onHeader
-                            : AppColors.onHeader.withValues(alpha: 0.82),
+                            ? AppColors.glassText
+                            : AppColors.glassText.withValues(alpha: 0.82),
                         fontSize: 11,
                         fontWeight: states.contains(WidgetState.selected)
                             ? FontWeight.w700
@@ -450,14 +448,14 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildHomeHeader() {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF071126),
+        color: AppColors.navy,
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(22)),
         border: Border(
           bottom: BorderSide(color: AppColors.accent.withValues(alpha: 0.55)),
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF071126).withValues(alpha: 0.28),
+            color: AppColors.navy.withValues(alpha: 0.28),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -547,6 +545,17 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
+  // Me tira pa' que yo la pruebe
+//Se pone olorosa y me gusta cómo huele (cómo huele)
+//Instagram privado pa' que nadie la vele
+//Se puso bonita porque sabe que hoy se bebe
+
+//A portarse mal, pa' sentirse bien (bien)
+//No quería fumar, pero le dio al pen (sí)
+//Una Barbie, pero no busca un Ken (no)
+//Siempre le llego cuando dice: Ven
+
 
   Widget _buildUserAvatar(String? avatarUrl) {
     Widget fallback() => Container(
