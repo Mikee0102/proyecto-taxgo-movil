@@ -29,10 +29,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _isUpdatingSecurity = false;
 
   final ImagePicker _picker = ImagePicker();
+  final AuthService _authService = AuthService();
+  late final User? _currentUser;
+  Stream<UserModel?>? _userProfileStream;
 
   @override
   void initState() {
     super.initState();
+    _currentUser = _authService.currentUser;
+    if (_currentUser != null) {
+      _userProfileStream = _authService.streamUserProfile(_currentUser.uid);
+    }
     _loadSecuritySettings();
   }
 
@@ -205,12 +212,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       setState(() => _uploadingImage = true);
 
-      // La foto se reduce a 300 px y se guarda como texto (base64)
-      // directamente en Firestore, sin usar Firebase Storage.
       final bytes = await image.readAsBytes();
       final avatarData = 'data:image/jpeg;base64,${base64Encode(bytes)}';
 
-      // Firestore limita cada documento a 1 MB.
       if (avatarData.length > 700000) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -244,10 +248,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final authService = AuthService();
-    final user = authService.currentUser;
+    final user = _currentUser;
 
-    if (user == null) {
+    if (user == null || _userProfileStream == null) {
       return Scaffold(
         appBar: AppBar(
           title: const Text('Mi perfil'),
@@ -258,9 +261,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     return StreamBuilder<UserModel?>(
-      stream: authService.streamUserProfile(user.uid),
+      stream: _userProfileStream,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
           return Scaffold(
             appBar: AppBar(
               title: const Text('Mi perfil'),
@@ -548,10 +552,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Divider(height: 1, color: AppColors.border),
                           SwitchListTile(
                             title: const Text(
-                              'Bloquear itinerarios con huella',
+                              'Bloquear aplicación con huella',
                             ),
                             subtitle: const Text(
-                              'Solicitar huella o PIN al abrir tus rutas guardadas',
+                              'Solicitar huella o PIN al abrir la aplicación',
                             ),
                             secondary: const Icon(Icons.fingerprint),
                             value: _isItineraryLocked,
@@ -574,25 +578,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 8),
                   _buildProfileCard(
-                    child: Material(
-                      color: Colors.transparent,
-                      child: SwitchListTile.adaptive(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                        ),
-                        secondary: Icon(
-                          AppThemeController.instance.isLightMode
-                              ? Icons.light_mode_rounded
-                              : Icons.dark_mode_outlined,
-                          color: AppColors.accentLight,
-                        ),
-                        title: const Text('Modo claro'),
-                        subtitle: const Text(
-                          'Alterna entre el tema claro y oscuro de Tlax.Go',
-                        ),
-                        value: AppThemeController.instance.isLightMode,
-                        onChanged: _setLightMode,
+                    child: SwitchListTile.adaptive(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
                       ),
+                      secondary: Icon(
+                        AppThemeController.instance.isLightMode
+                            ? Icons.light_mode_rounded
+                            : Icons.dark_mode_outlined,
+                        color: AppColors.accentLight,
+                      ),
+                      title: const Text('Modo claro'),
+                      subtitle: const Text(
+                        'Alterna entre el tema claro y oscuro de Tlax.Go',
+                      ),
+                      value: AppThemeController.instance.isLightMode,
+                      onChanged: _setLightMode,
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -638,7 +639,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ],
       ),
-      child: child,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(19),
+        child: Material(
+          type: MaterialType.transparency,
+          child: child,
+        ),
+      ),
     );
   }
 }

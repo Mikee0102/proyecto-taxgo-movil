@@ -26,6 +26,7 @@ class ItinerariosScreen extends StatefulWidget {
 class _ItinerariosScreenState extends State<ItinerariosScreen> {
   bool _isAuthorized = false;
   bool _isChecking = false;
+  bool _hasAdminClaim = false;
   int _securityCheckGeneration = 0;
   bool _mostrarSoloMeGusta = false;
   final Map<String, Map<String, bool>> _meGustaPendiente = {};
@@ -39,8 +40,36 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
   @override
   void initState() {
     super.initState();
+    unawaited(_verificarClaimAdmin());
     if (widget.isActive) {
       _checkSecurity();
+    }
+  }
+
+  bool get _puedeCrear => widget.isAdmin || _hasAdminClaim;
+
+  Future<void> _verificarClaimAdmin() async {
+    if (widget.isAdmin) return;
+
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    try {
+      final token = await user.getIdTokenResult(true);
+      if (!mounted) return;
+
+      setState(() => _hasAdminClaim = token.claims?['role'] == 'admin');
+    } catch (error) {
+      if (!mounted) {
+        debugPrint('No se pudo verificar el rol de administrador: $error');
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No se pudo verificar el rol de administrador: $error'),
+        ),
+      );
     }
   }
 
@@ -252,12 +281,6 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
         foregroundColor: AppColors.glassText,
         elevation: 0,
         actions: [
-          if (widget.isAdmin)
-            IconButton(
-              tooltip: 'Crear itinerario',
-              onPressed: () => _abrirFormulario(context),
-              icon: const Icon(Icons.add_rounded),
-            ),
           if (widget.onSignOut != null)
             IconButton(
               tooltip: 'Cerrar sesión',
@@ -275,6 +298,17 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildIntroBanner(),
+              if (_puedeCrear) ...[
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => _abrirFormulario(context),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Crear itinerario'),
+                  ),
+                ),
+              ],
               const SizedBox(height: 26),
               Text(
                 'Recorridos para inspirarte',
@@ -485,6 +519,8 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
   }
 
   Future<void> _abrirFormulario(BuildContext context) async {
+    if (!_puedeCrear) return;
+
     final creado = await showDialog<bool>(
       context: context,
       builder: (_) => _CrearItinerarioDialog(
@@ -852,6 +888,13 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
     final descripcion =
         itinerario['description']?.toString() ??
         'Descubre este recorrido turístico de Tlaxcala.';
+    final fechaInicio = itinerario['start_date']?.toString().trim() ?? '';
+    final fechaFin = itinerario['end_date']?.toString().trim() ?? '';
+    final rangoFechas = fechaInicio.isEmpty
+        ? fechaFin
+        : fechaFin.isEmpty || fechaInicio == fechaFin
+        ? fechaInicio
+        : '$fechaInicio - $fechaFin';
 
     await showModalBottomSheet<void>(
       context: context,
@@ -963,6 +1006,29 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                       ),
                     ),
                   ),
+                  if (rangoFechas.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.calendar_month_rounded,
+                          color: AppColors.itineraryAccent,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            rangoFechas,
+                            style: TextStyle(
+                              color: AppColors.itineraryText,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 22),
                   Row(
                     children: [
@@ -1085,7 +1151,12 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                   actividad['title']?.toString().trim().isNotEmpty == true
                   ? actividad['title'].toString().trim()
                   : 'Actividad ${entry.key + 1}';
-              final detalle = actividad['description']?.toString().trim();
+              final notas = actividad['notes']?.toString().trim();
+              final descripcion = actividad['description']?.toString().trim();
+              final detalle = notas != null && notas.isNotEmpty
+                  ? notas
+                  : descripcion;
+              final hora = actividad['time']?.toString().trim() ?? '';
               final minutos = actividad['duration_minutes'];
 
               return Padding(
@@ -1123,6 +1194,17 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
+                          if (hora.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: Text(
+                                'Hora: $hora',
+                                style: TextStyle(
+                                  color: AppColors.itineraryText,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
                           if (detalle != null && detalle.isNotEmpty)
                             Padding(
                               padding: const EdgeInsets.only(top: 3),
@@ -1197,15 +1279,113 @@ class _CrearItinerarioDialogState extends State<_CrearItinerarioDialog> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _activitiesController = TextEditingController();
+  final _startDateController = TextEditingController();
+  final _endDateController = TextEditingController();
+  final List<_DiaItinerarioForm> _dias = [];
+  DateTime? _startDate;
+  DateTime? _endDate;
   bool _isSaving = false;
 
   @override
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
-    _activitiesController.dispose();
+    _startDateController.dispose();
+    _endDateController.dispose();
+    for (final dia in _dias) {
+      dia.dispose();
+    }
     super.dispose();
+  }
+
+  String _formatearFecha(DateTime fecha) {
+    final mes = fecha.month.toString().padLeft(2, '0');
+    final dia = fecha.day.toString().padLeft(2, '0');
+    return '${fecha.year}-$mes-$dia';
+  }
+
+  Future<void> _seleccionarFecha({required bool esInicio}) async {
+    final ahora = DateTime.now();
+    final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+    final primeraFecha = esInicio
+        ? DateTime(2000)
+        : (_startDate ?? DateTime(2000));
+    final ultimaFecha = DateTime(2100, 12, 31);
+    var fechaInicial =
+        (esInicio ? _startDate : _endDate) ?? (_startDate ?? hoy);
+    if (fechaInicial.isBefore(primeraFecha)) fechaInicial = primeraFecha;
+    if (fechaInicial.isAfter(ultimaFecha)) fechaInicial = ultimaFecha;
+
+    final fecha = await showDatePicker(
+      context: context,
+      initialDate: fechaInicial,
+      firstDate: primeraFecha,
+      lastDate: ultimaFecha,
+    );
+    if (fecha == null || !mounted) return;
+
+    setState(() {
+      if (esInicio) {
+        _startDate = fecha;
+        _startDateController.text = _formatearFecha(fecha);
+      } else {
+        _endDate = fecha;
+        _endDateController.text = _formatearFecha(fecha);
+      }
+    });
+  }
+
+  Future<void> _seleccionarHora(TextEditingController controller) async {
+    var horaInicial = const TimeOfDay(hour: 9, minute: 0);
+    final partes = controller.text.split(':');
+    if (partes.length == 2) {
+      final hora = int.tryParse(partes[0]);
+      final minuto = int.tryParse(partes[1]);
+      if (hora != null &&
+          minuto != null &&
+          hora >= 0 &&
+          hora < 24 &&
+          minuto >= 0 &&
+          minuto < 60) {
+        horaInicial = TimeOfDay(hour: hora, minute: minuto);
+      }
+    }
+
+    final hora = await showTimePicker(
+      context: context,
+      initialTime: horaInicial,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child ?? const SizedBox.shrink(),
+      ),
+    );
+    if (hora == null || !mounted) return;
+
+    setState(() {
+      controller.text =
+          '${hora.hour.toString().padLeft(2, '0')}:${hora.minute.toString().padLeft(2, '0')}';
+    });
+  }
+
+  void _agregarDia() {
+    setState(() => _dias.add(_DiaItinerarioForm(_dias.length + 1)));
+  }
+
+  void _eliminarDia(_DiaItinerarioForm dia) {
+    setState(() => _dias.remove(dia));
+    dia.dispose();
+  }
+
+  void _agregarActividad(_DiaItinerarioForm dia) {
+    setState(() => dia.actividades.add(_ActividadItinerarioForm()));
+  }
+
+  void _eliminarActividad(
+    _DiaItinerarioForm dia,
+    _ActividadItinerarioForm actividad,
+  ) {
+    setState(() => dia.actividades.remove(actividad));
+    actividad.dispose();
   }
 
   Future<void> _publicar() async {
@@ -1219,13 +1399,29 @@ class _CrearItinerarioDialogState extends State<_CrearItinerarioDialog> {
       return;
     }
 
+    final fechaInicio = _startDate!;
+    final fechaFin = _endDate!;
+    final dias = _dias.asMap().entries.map((entrada) {
+      final dia = entrada.value;
+      return {
+        'day_number': entrada.key + 1,
+        'title': dia.titleController.text.trim(),
+        'activities': dia.actividades
+            .map(
+              (actividad) => {
+                'title': actividad.titleController.text.trim(),
+                'time': actividad.timeController.text.trim(),
+                'duration_minutes': int.parse(
+                  actividad.durationController.text.trim(),
+                ),
+                'notes': actividad.notesController.text.trim(),
+              },
+            )
+            .toList(),
+      };
+    }).toList();
+
     setState(() => _isSaving = true);
-    final activities = _activitiesController.text
-        .split('\n')
-        .map((activity) => activity.trim())
-        .where((activity) => activity.isNotEmpty)
-        .map((activity) => {'title': activity, 'duration_minutes': 60})
-        .toList();
 
     try {
       final write = FirebaseFirestore.instance
@@ -1234,13 +1430,12 @@ class _CrearItinerarioDialogState extends State<_CrearItinerarioDialog> {
           .set({
             'title': _titleController.text.trim(),
             'description': _descriptionController.text.trim(),
-            'days': activities.isEmpty
-                ? <Map<String, dynamic>>[]
-                : [
-                    {'title': 'Día 1', 'activities': activities},
-                  ],
+            'start_date': _formatearFecha(fechaInicio),
+            'end_date': _formatearFecha(fechaFin),
+            'days': dias,
+            'userId': user.uid,
             'createdBy': user.uid,
-            'createdAt': FieldValue.serverTimestamp(),
+            'createdAt': DateTime.now().toUtc().toIso8601String(),
             'updatedAt': FieldValue.serverTimestamp(),
           });
 
@@ -1262,6 +1457,173 @@ class _CrearItinerarioDialogState extends State<_CrearItinerarioDialog> {
     } catch (error) {
       widget.onSyncError(error);
     }
+  }
+
+  Widget _buildCampoFecha({
+    required TextEditingController controller,
+    required String label,
+    required VoidCallback onTap,
+    required FormFieldValidator<String> validator,
+  }) {
+    return TextFormField(
+      controller: controller,
+      readOnly: true,
+      onTap: onTap,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: const Icon(Icons.calendar_today_rounded),
+        suffixIcon: const Icon(Icons.arrow_drop_down_rounded),
+      ),
+      validator: validator,
+    );
+  }
+
+  Widget _buildDia(_DiaItinerarioForm dia, int index) {
+    return Container(
+      key: ObjectKey(dia),
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Día ${index + 1}',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Eliminar día',
+                onPressed: _isSaving ? null : () => _eliminarDia(dia),
+                icon: const Icon(Icons.delete_outline_rounded),
+              ),
+            ],
+          ),
+          TextFormField(
+            controller: dia.titleController,
+            decoration: const InputDecoration(labelText: 'Nombre del día'),
+            textCapitalization: TextCapitalization.sentences,
+            validator: (value) => value == null || value.trim().isEmpty
+                ? 'Escribe el nombre del día.'
+                : null,
+          ),
+          ...dia.actividades.asMap().entries.map(
+            (entrada) => _buildActividad(dia, entrada.value, entrada.key),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _isSaving ? null : () => _agregarActividad(dia),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Agregar actividad'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActividad(
+    _DiaItinerarioForm dia,
+    _ActividadItinerarioForm actividad,
+    int index,
+  ) {
+    return Container(
+      key: ObjectKey(actividad),
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Actividad ${index + 1}',
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Eliminar actividad',
+                onPressed: _isSaving
+                    ? null
+                    : () => _eliminarActividad(dia, actividad),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ],
+          ),
+          TextFormField(
+            controller: actividad.titleController,
+            decoration: const InputDecoration(
+              labelText: 'Lugar o actividad',
+              prefixIcon: Icon(Icons.place_outlined),
+            ),
+            textCapitalization: TextCapitalization.sentences,
+            validator: (value) => value == null || value.trim().isEmpty
+                ? 'Escribe el lugar o actividad.'
+                : null,
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: actividad.timeController,
+                  readOnly: true,
+                  onTap: () => _seleccionarHora(actividad.timeController),
+                  decoration: const InputDecoration(
+                    labelText: 'Hora',
+                    prefixIcon: Icon(Icons.access_time_rounded),
+                  ),
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'Selecciona una hora.'
+                      : null,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextFormField(
+                  controller: actividad.durationController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Duración (min)',
+                    prefixIcon: Icon(Icons.timelapse_rounded),
+                  ),
+                  validator: (value) {
+                    final minutos = int.tryParse(value?.trim() ?? '');
+                    return minutos == null || minutos <= 0
+                        ? 'Ingresa minutos válidos.'
+                        : null;
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: actividad.notesController,
+            decoration: const InputDecoration(
+              labelText: 'Notas',
+              prefixIcon: Icon(Icons.notes_rounded),
+            ),
+            textCapitalization: TextCapitalization.sentences,
+            maxLines: 2,
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -1295,16 +1657,58 @@ class _CrearItinerarioDialogState extends State<_CrearItinerarioDialog> {
                       : null,
                 ),
                 const SizedBox(height: 12),
-                TextFormField(
-                  controller: _activitiesController,
-                  decoration: const InputDecoration(
-                    labelText: 'Actividades o lugares',
-                    hintText: 'Un lugar por línea (opcional)',
-                    helperText: 'Cada actividad se estima en 60 minutos.',
-                    alignLabelWithHint: true,
+                _buildCampoFecha(
+                  controller: _startDateController,
+                  label: 'Fecha de inicio',
+                  onTap: () => _seleccionarFecha(esInicio: true),
+                  validator: (_) => _startDate == null
+                      ? 'Selecciona la fecha de inicio.'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                _buildCampoFecha(
+                  controller: _endDateController,
+                  label: 'Fecha de término',
+                  onTap: () => _seleccionarFecha(esInicio: false),
+                  validator: (_) {
+                    if (_endDate == null) {
+                      return 'Selecciona la fecha de término.';
+                    }
+                    if (_startDate != null && _endDate!.isBefore(_startDate!)) {
+                      return 'La fecha de término no puede ser anterior al inicio.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 18),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Días y actividades',
+                    style: Theme.of(context).textTheme.titleSmall,
                   ),
-                  textCapitalization: TextCapitalization.sentences,
-                  maxLines: 4,
+                ),
+                if (_dias.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Agrega los días y actividades del recorrido.',
+                      ),
+                    ),
+                  ),
+                ..._dias.asMap().entries.map(
+                  (entrada) => _buildDia(entrada.value, entrada.key),
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: _isSaving ? null : _agregarDia,
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Agregar día'),
+                  ),
                 ),
               ],
             ),
@@ -1328,5 +1732,38 @@ class _CrearItinerarioDialogState extends State<_CrearItinerarioDialog> {
         ),
       ],
     );
+  }
+}
+
+class _DiaItinerarioForm {
+  _DiaItinerarioForm(int numero)
+    : titleController = TextEditingController(text: 'Día $numero');
+
+  final TextEditingController titleController;
+  final List<_ActividadItinerarioForm> actividades = [];
+
+  void dispose() {
+    titleController.dispose();
+    for (final actividad in actividades) {
+      actividad.dispose();
+    }
+  }
+}
+
+class _ActividadItinerarioForm {
+  _ActividadItinerarioForm()
+    : timeController = TextEditingController(text: '09:00'),
+      durationController = TextEditingController(text: '60');
+
+  final titleController = TextEditingController();
+  final TextEditingController timeController;
+  final TextEditingController durationController;
+  final notesController = TextEditingController();
+
+  void dispose() {
+    titleController.dispose();
+    timeController.dispose();
+    durationController.dispose();
+    notesController.dispose();
   }
 }

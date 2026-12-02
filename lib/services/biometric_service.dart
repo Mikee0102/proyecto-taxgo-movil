@@ -1,23 +1,26 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class BiometricService {
   static final LocalAuthentication _auth = LocalAuthentication();
-  static const String _prefKey = 'lock_itinerary_enabled';
+  static const String _prefKey = 'lock_app_enabled';
 
-  // Guarda la última vez que se desbloqueó para no pedir huella cada 5 segundos
   static DateTime? _lastUnlockedTime;
   static const Duration _gracePeriod = Duration(minutes: 3);
+  static bool _isAuthenticating = false;
 
-  /// Verifica si el teléfono tiene sensor de huella o Face ID configurado
+  /// Verifica si el teléfono tiene sensor biométrico o bloqueo de pantalla (PIN/Patrón)
   static Future<bool> isBiometricAvailable() async {
+    if (kIsWeb) return false;
+
     try {
       final bool canAuthenticateWithBiometrics = await _auth.canCheckBiometrics;
-      final bool canAuthenticate =
-          canAuthenticateWithBiometrics || await _auth.isDeviceSupported();
-      return canAuthenticate;
-    } on PlatformException {
+      final bool isDeviceSupported = await _auth.isDeviceSupported();
+      return canAuthenticateWithBiometrics || isDeviceSupported;
+    } on PlatformException catch (e) {
+      debugPrint('Error verificando biometría: ${e.code} - ${e.message}');
       return false;
     }
   }
@@ -28,31 +31,43 @@ class BiometricService {
     return prefs.getBool(_prefKey) ?? false;
   }
 
-  /// Activa o desactiva la preferencia (pide huella al activarlo)
+  /// Activa o desactiva la preferencia (pide autenticación al activarlo)
   static Future<bool> setLockEnabled(bool value) async {
     if (value) {
+      final available = await isBiometricAvailable();
+      if (!available) return false;
+
       final authenticated = await authenticate(
-        reason: 'Confirma tu identidad para activar el bloqueo de itinerarios',
+        reason: 'Confirma tu identidad para activar el bloqueo de la aplicación',
         forceAuth: true,
       );
       if (!authenticated) return false;
     }
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_prefKey, value);
+
+    if (!value) {
+      clearSession();
+    }
     return true;
   }
 
   /// Ejecuta la validación biométrica (con respaldo de PIN/Patrón del teléfono)
   static Future<bool> authenticate({
-    String reason = 'Verifica tu identidad para ver tu itinerario',
+    String reason = 'Verifica tu identidad para abrir Tlax.Go',
     bool forceAuth = false,
   }) async {
-    // Si aún está dentro del tiempo de gracia, permite el paso sin pedir huella
+    if (kIsWeb) return true;
+
     if (!forceAuth && _lastUnlockedTime != null) {
       if (DateTime.now().difference(_lastUnlockedTime!) < _gracePeriod) {
         return true;
       }
     }
+
+    if (_isAuthenticating) return false;
+    _isAuthenticating = true;
 
     try {
       final bool didAuthenticate = await _auth.authenticate(
@@ -65,12 +80,15 @@ class BiometricService {
         _lastUnlockedTime = DateTime.now();
       }
       return didAuthenticate;
-    } on PlatformException {
+    } on PlatformException catch (e) {
+      debugPrint('Error en autenticación biométrica: ${e.code} - ${e.message}');
       return false;
+    } finally {
+      _isAuthenticating = false;
     }
   }
 
-  /// Llamar al cerrar sesión en auth_service.dart para limpiar el tiempo de gracia
+  /// Llamar al cerrar sesión para limpiar el tiempo de gracia
   static void clearSession() {
     _lastUnlockedTime = null;
   }

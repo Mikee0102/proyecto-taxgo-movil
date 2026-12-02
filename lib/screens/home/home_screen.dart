@@ -1,13 +1,14 @@
 import 'dart:async';
-
 import 'dart:convert';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../services/auth_service.dart';
+import '../../services/biometric_service.dart';
 import '../../models/user_model.dart';
 import '../map/map_screen.dart';
 import '../profile/profile_screen.dart';
@@ -28,6 +29,9 @@ class _HomeScreenState extends State<HomeScreen> {
   int _heroPage = 0;
   final Connectivity _connectivity = Connectivity();
   final PageController _heroController = PageController();
+  final AuthService _authService = AuthService();
+  late final User? _currentUser;
+  Stream<UserModel?>? _userProfileStream;
   Timer? _heroTimer;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   bool? _hasNetworkConnection;
@@ -52,6 +56,11 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _currentUser = _authService.currentUser;
+    if (_currentUser != null) {
+      _userProfileStream = _authService.streamUserProfile(_currentUser.uid);
+    }
+
     AppThemeController.instance.addListener(_onThemeChanged);
     _connectivitySubscription = _connectivity.onConnectivityChanged.listen(
       _updateConnectivity,
@@ -165,7 +174,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _signOut() async {
-    await AuthService().signOut();
+    BiometricService.clearSession();
+    await _authService.signOut();
 
     if (mounted) {
       Navigator.of(context).popUntil((route) => route.isFirst);
@@ -174,17 +184,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final authService = AuthService();
-    final user = authService.currentUser;
+    final user = _currentUser;
 
-    if (user == null) {
+    if (user == null || _userProfileStream == null) {
       return const Scaffold(
         body: Center(child: Text('No hay una sesión iniciada.')),
       );
     }
 
     return StreamBuilder<UserModel?>(
-      stream: authService.streamUserProfile(user.uid),
+      stream: _userProfileStream,
       builder: (context, snapshot) {
         final profile = snapshot.data;
         final role =
