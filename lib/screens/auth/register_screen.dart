@@ -220,13 +220,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     Icon(
                                       Icons.route_rounded,
                                       size: 15,
-                                      color: AppColors.accent,
+                                      color: AppColors.accentDark,
                                     ),
                                     const SizedBox(width: 6),
                                     Text(
                                       'TU VIAJE EMPIEZA AQUÍ',
                                       style: TextStyle(
-                                        color: AppColors.accent,
+                                        color: AppColors.accentDark,
                                         fontSize: 10,
                                         fontWeight: FontWeight.w800,
                                         letterSpacing: 0.7,
@@ -239,7 +239,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               Text(
                                 'Crea tu cuenta',
                                 style: TextStyle(
-                                  color: AppColors.onHero,
+                                  color: AppColors.heroText,
                                   fontSize: 22,
                                   fontWeight: FontWeight.w800,
                                 ),
