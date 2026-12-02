@@ -4,7 +4,7 @@ import 'app_colors.dart';
 
 abstract final class AppTextStyles {
   static TextStyle get appBarTitle => TextStyle(
-    color: AppColors.onHeader,
+    color: AppColors.glassText,
     fontSize: 20,
     fontWeight: FontWeight.w700,
   );

@@ -39,7 +39,7 @@ class GlassSurface extends StatelessWidget {
       child: ClipRRect(
         borderRadius: borderRadius,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
           child: Container(
             padding: padding,
             decoration: BoxDecoration(
@@ -47,7 +47,7 @@ class GlassSurface extends StatelessWidget {
               borderRadius: borderRadius,
               border: Border.all(
                 color: borderColor ?? AppColors.glassBorder,
-                width: 1,
+                width: AppColors.glassBorderWidth,
               ),
             ),
             child: child,
