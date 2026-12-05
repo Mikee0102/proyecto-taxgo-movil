@@ -15,37 +15,30 @@ void main() {
     await controller.load();
   });
 
-  test('uses the requested light appearance by default', () {
+  test('uses the PWA dark appearance by default', () {
     expect(controller.palette.id, 'original');
-    expect(controller.palette.primary, const Color(0xFF3B6E8C));
-    expect(controller.palette.navy, const Color(0xFF0D1318));
-    expect(controller.palette.accent, const Color(0xFF3B6E8C));
-    expect(controller.palette.accentLight, const Color(0xFF6DA4C4));
-    expect(controller.palette.accentDark, const Color(0xFF23465B));
-    expect(controller.isLightMode, isTrue);
-    expect(AppColors.header, const Color(0xFFFFFFFF));
-    expect(AppColors.headerGlass, const Color(0xB8FFFFFF));
-    expect(AppColors.background, const Color(0xFFF4F6F9));
-    expect(AppColors.glassSurface, const Color(0xB8FFFFFF));
-    expect(AppColors.glassBorder, const Color(0xE6FFFFFF));
-    expect(AppColors.glassBorderWidth, 0.8);
-    expect(AppColors.accent, const Color(0xFF3B6E8C));
-    expect(AppColors.accentSecondary, const Color(0xFFDCE7EE));
-    expect(AppColors.onAccentSecondary, const Color(0xFF23465B));
-    expect(AppColors.textStrong, const Color(0xFF141E26));
-    expect(AppColors.muted, const Color(0xFF5C6B77));
-    expect(AppColors.itineraryTop, const Color(0xFFFFFFFF));
-    expect(AppColors.itineraryBottom, const Color(0xFFDCE7EE));
-    expect(AppTheme.current.brightness, Brightness.light);
+    expect(controller.palette.primary, const Color(0xFF38BDF8));
+    expect(controller.palette.navy, const Color(0xFF020617));
+    expect(controller.isLightMode, isFalse);
+    // Mismos valores que app/globals.css y components/ui de la PWA.
+    expect(AppColors.background, const Color(0xFF020617));
+    expect(AppColors.surface, const Color(0xFF0F172A));
+    expect(AppColors.accent, const Color(0xFF38BDF8));
+    expect(AppColors.onPrimary, const Color(0xFF020617));
+    expect(AppColors.text, const Color(0xFFE2E8F0));
+    expect(AppColors.muted, const Color(0xFF94A3B8));
+    expect(AppColors.glassBorder, const Color(0x12FFFFFF));
+    expect(AppColors.favorite, const Color(0xFFFB7185));
+    expect(AppColors.admin, const Color(0xFFFBBF24));
+    expect(AppTheme.current.brightness, Brightness.dark);
   });
 
   test('persists the selected appearance', () async {
-    await controller.setLightMode(false);
     await controller.setLightMode(true);
-    expect(AppColors.header, const Color(0xFFFFFFFF));
-    expect(AppColors.headerGlass, const Color(0xB8FFFFFF));
-    expect(AppColors.background, const Color(0xFFF4F6F9));
-    expect(AppColors.glassSurface, const Color(0xB8FFFFFF));
+    expect(AppColors.background, const Color(0xFFF8FAFC));
+    expect(AppColors.surface, const Color(0xFFFFFFFF));
+    expect(AppColors.accent, const Color(0xFF0369A1));
+    expect(AppColors.textStrong, const Color(0xFF0F172A));
     expect(AppTheme.current.brightness, Brightness.light);
 
     final preferences = await SharedPreferences.getInstance();
@@ -59,20 +52,16 @@ void main() {
   });
 
   test('allows switching back to dark mode', () async {
+    await controller.setLightMode(true);
     await controller.setLightMode(false);
 
     expect(controller.isLightMode, isFalse);
-    expect(AppColors.background, const Color(0xFF0D1318));
-    expect(AppColors.glassSurface, const Color(0xA61A242E));
-    expect(AppColors.glassBorder, const Color(0x1AFFFFFF));
+    expect(AppColors.background, const Color(0xFF020617));
     expect(AppColors.glassBorderWidth, 1);
-    expect(AppColors.accent, const Color(0xFF6DA4C4));
-    expect(AppColors.accentSecondary, const Color(0x2E6DA4C4));
-    expect(AppColors.onAccentSecondary, const Color(0xFF6DA4C4));
-    expect(AppColors.textStrong, const Color(0xFFF0F4F8));
-    expect(AppColors.muted, const Color(0xFF8E9EAB));
-    expect(AppColors.itineraryTop, const Color(0xFF1A242E));
-    expect(AppColors.itineraryBottom, const Color(0xFF202D38));
     expect(AppTheme.current.brightness, Brightness.dark);
+  });
+
+  test('uses the PWA fonts', () {
+    expect(AppTheme.current.textTheme.bodyMedium?.fontFamily, 'Geist');
   });
 }

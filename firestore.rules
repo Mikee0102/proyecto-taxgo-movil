@@ -1,82 +1,65 @@
 rules_version = '2';
+
+// Reglas de Firestore COMPARTIDAS por la app móvil (tlaxgomobil) y la PWA (tlaxgo).
+// Las dos apps usan el mismo proyecto de Firebase (tlaxgo-e8a0d), así que este
+// archivo debe ser idéntico en los dos repositorios. Publicar con:
+//   firebase deploy --only firestore:rules
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isAuthenticated() {
+
+    function signedIn() {
       return request.auth != null;
     }
 
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Admin: rol en el perfil (como la PWA), claim del token o la cuenta
+    // administradora original.
     function isAdmin() {
-      return isAuthenticated() && (
+      return signedIn() && (
         request.auth.uid == 'zF3VlnHCltQnsped1wXfmIaMiZo1' ||
-        request.auth.token.get('role', '') == 'admin'
+        request.auth.token.get('role', '') == 'admin' ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin'
       );
     }
 
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
-    }
-
-    function validProfileUpdate() {
-      let changedFields = request.resource.data.diff(resource.data).affectedKeys();
-      return changedFields.hasOnly(['name', 'avatarUrl', 'updatedAt']) &&
-        (
-          !changedFields.hasAny(['name']) ||
-          (
-            request.resource.data.name is string &&
-            request.resource.data.name.size() > 0 &&
-            request.resource.data.name.size() <= 40
-          )
-        ) &&
-        (
-          !changedFields.hasAny(['avatarUrl']) ||
-          request.resource.data.avatarUrl is string
-        );
-    }
-
-    // PERFILES, FAVORITOS E ITINERARIOS
-    match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow create: if isOwner(userId) &&
-        request.resource.data.keys().hasOnly([
-          'name', 'email', 'avatarUrl', 'role', 'createdAt', 'updatedAt'
-        ]) &&
-        request.resource.data.keys().hasAll(['name', 'email', 'role']) &&
-        request.resource.data.role == 'user' &&
-        request.resource.data.name is string &&
-        request.resource.data.name.size() > 0 &&
-        request.resource.data.name.size() <= 40 &&
-        request.resource.data.email is string;
-      allow update: if isOwner(userId) && validProfileUpdate();
-
-      match /favorites/{placeId} {
-        allow read, write: if isOwner(userId);
-      }
-
-      match /itinerarios/{itineraryId} {
-        allow read: if isAuthenticated();
-        allow create, update, delete: if isAdmin();
-      }
-
-    }
-
-    // ITINERARIOS COMPARTIDOS CON LA WEB Y LA APLICACIÓN
+    // Catálogo de itinerarios oficiales: lo leen los usuarios con sesión,
+    // solo un administrador puede crear, editar o borrar.
     match /itineraries/{itineraryId} {
-      allow read: if true;
-      allow create, update, delete: if isAdmin();
+      allow read: if signedIn();
+      allow create: if isAdmin() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
     }
 
-    // CATÁLOGO DE LUGARES
+    // Perfil del usuario. Nadie puede asignarse el rol de administrador.
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      // La PWA y la app escriben campos distintos (bio, location, lastLogin,
+      // termsAcceptedAt...), así que solo se bloquea el campo 'role'.
+      allow create: if isOwner(uid) && !request.resource.data.keys().hasAny(['role']);
+      allow update: if isAdmin()
+        || (isOwner(uid) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']));
+      allow delete: if false;
+
+      // Datos privados: favorites (lugares) e itinerary_favorites (itinerarios).
+      match /{subcollection=**} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+
+    // Contenido público administrado por el equipo.
     match /places/{placeId} {
       allow read: if true;
       allow write: if isAdmin();
 
       match /reviews/{reviewId} {
         allow read: if true;
-        allow create, update, delete: if isAuthenticated() && request.auth.uid == reviewId;
+        allow create, update, delete: if signedIn() && request.auth.uid == reviewId;
       }
     }
 
-    // EVENTOS
     match /events/{eventId} {
       allow read: if true;
       allow write: if isAdmin();

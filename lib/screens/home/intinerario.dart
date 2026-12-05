@@ -126,15 +126,14 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
     }
   }
 
-  // Conexión con la colección global utilizada por Tlax.Go WEB.
+  // Misma subcolección que usa Tlax.Go WEB: users/{uid}/itinerary_favorites/{itineraryId}.
   Stream<QuerySnapshot<Map<String, dynamic>>> _obtenerMeGusta(String uid) {
     return _streamsMeGusta.putIfAbsent(
       uid,
       () => FirebaseFirestore.instance
           .collection('users')
           .doc(uid)
-          .collection('favorites')
-          .where('type', isEqualTo: 'itinerary')
+          .collection('itinerary_favorites')
           .snapshots(),
     );
   }
@@ -155,16 +154,14 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
     final favoriteRef = FirebaseFirestore.instance
         .collection('users')
         .doc(user.uid)
-        .collection('favorites')
-        .doc('itinerary_$itineraryId');
+        .collection('itinerary_favorites')
+        .doc(itineraryId);
 
     final shouldLike = !isLiked;
     final write = shouldLike
         ? favoriteRef.set({
-            'type': 'itinerary',
-            'itineraryId': itineraryId,
-            'title': title,
-            'createdAt': FieldValue.serverTimestamp(),
+            // Mismo formato que la PWA (createdAt como texto ISO).
+            'createdAt': DateTime.now().toUtc().toIso8601String(),
           })
         : favoriteRef.delete();
 
@@ -215,7 +212,12 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
 
   Future<void> _refreshItinerarios(BuildContext context) async {
     try {
-      await FirebaseFirestore.instance.collection('itineraries').get();
+      // La lista ya se actualiza sola en tiempo real; aquí solo se confirma
+      // que hay conexión con el servidor sin descargar toda la colección.
+      await FirebaseFirestore.instance
+          .collection('itineraries')
+          .limit(1)
+          .get(const GetOptions(source: Source.server));
     } catch (error) {
       if (!context.mounted) return;
 
@@ -246,7 +248,7 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.lock_outline, size: 72, color: Colors.grey),
+                Icon(Icons.lock_outline, size: 72, color: AppColors.muted),
                 const SizedBox(height: 16),
                 const Text(
                   'Este itinerario está protegido',
@@ -355,7 +357,7 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                           : Icons.favorite_border_rounded,
                       size: 17,
                       color: _mostrarSoloMeGusta
-                          ? AppColors.accentLight
+                          ? AppColors.favorite
                           : AppColors.muted,
                     ),
                     label: const Text('Mis me gusta'),
@@ -488,11 +490,7 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
 
                       final likedIds =
                           meGustaSnapshot.data?.docs
-                              .map(
-                                (document) =>
-                                    document.data()['itineraryId']?.toString(),
-                              )
-                              .whereType<String>()
+                              .map((document) => document.id)
                               .toSet() ??
                           <String>{};
 
@@ -771,10 +769,10 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                       ),
                       style: IconButton.styleFrom(
                         foregroundColor: isLiked
-                            ? AppColors.accentLight
+                            ? AppColors.favorite
                             : AppColors.itineraryText,
                         backgroundColor: isLiked
-                            ? AppColors.accent.withValues(alpha: 0.16)
+                            ? AppColors.favorite.withValues(alpha: 0.14)
                             : AppColors.itineraryText.withValues(alpha: 0.12),
                         shape: const CircleBorder(),
                       ),

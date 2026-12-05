@@ -26,17 +26,18 @@ class AppPalette {
   final Color heroBorder;
   final Color heroText;
 
+  // Mismos colores que la PWA Tlax.go (slate-950 + sky).
   static const tlaxGo = AppPalette(
     id: 'original',
     name: 'Tlax.Go',
-    primary: Color(0xFF3B6E8C),
-    navy: Color(0xFF0D1318),
-    accent: Color(0xFF3B6E8C),
-    accentLight: Color(0xFF6DA4C4),
-    accentDark: Color(0xFF23465B),
-    heroTop: Color(0xFF1A242E),
-    heroBorder: Color(0x1AFFFFFF),
-    heroText: Color(0xFF8E9EAB),
+    primary: Color(0xFF38BDF8),
+    navy: Color(0xFF020617),
+    accent: Color(0xFF38BDF8),
+    accentLight: Color(0xFF7DD3FC),
+    accentDark: Color(0xFF0369A1),
+    heroTop: Color(0xFF0F172A),
+    heroBorder: Color(0x12FFFFFF),
+    heroText: Color(0xFF94A3B8),
   );
 }
 
@@ -46,14 +47,15 @@ class AppThemeController extends ChangeNotifier {
   static final instance = AppThemeController._();
   static const _lightModePreferenceKey = 'light_mode_enabled';
 
-  bool _isLightMode = true;
+  // Oscuro por defecto, igual que la PWA.
+  bool _isLightMode = false;
 
   AppPalette get palette => AppPalette.tlaxGo;
   bool get isLightMode => _isLightMode;
 
   Future<void> load() async {
     final preferences = await SharedPreferences.getInstance();
-    _isLightMode = preferences.getBool(_lightModePreferenceKey) ?? true;
+    _isLightMode = preferences.getBool(_lightModePreferenceKey) ?? false;
   }
 
   Future<void> setLightMode(bool enabled) async {

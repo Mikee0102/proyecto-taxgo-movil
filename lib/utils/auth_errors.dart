@@ -18,6 +18,12 @@ class AuthErrors {
           return 'Esta cuenta ha sido deshabilitada. Contacta al soporte.';
         case 'too-many-requests':
           return 'Demasiados intentos fallidos. Inténtalo más tarde.';
+        case 'missing-email':
+          return 'Escribe tu correo electrónico.';
+        case 'operation-not-allowed':
+          return 'Este método de inicio de sesión no está habilitado.';
+        case 'requires-recent-login':
+          return 'Por seguridad, vuelve a iniciar sesión e inténtalo de nuevo.';
         case 'network-request-failed':
           return 'Error de conexión. Revisa tu acceso a internet.';
         default:
