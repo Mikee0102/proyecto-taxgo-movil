@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import '../../services/auth_service.dart';
 import '../../styles/app_colors.dart';
 import '../../utils/app_routes.dart';
+import '../../utils/auth_errors.dart';
 import '../../widgets/glass_surface.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -45,9 +45,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_formKey.currentState!.validate()) return;
     if (!_acceptedTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Debes aceptar los Términos y Condiciones.'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.error,
         ),
       );
       return;
@@ -66,9 +66,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('¡Cuenta creada correctamente!'),
-          backgroundColor: Colors.green,
+          backgroundColor: AppColors.success,
           duration: Duration(seconds: 4),
         ),
       );
@@ -76,51 +76,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
       Navigator.of(
         context,
       ).pushNamedAndRemoveUntil<void>(_returnTo, (route) => false);
-    } on FirebaseAuthException catch (e) {
-      String errorMessage;
-
-      switch (e.code) {
-        case 'email-already-in-use':
-          errorMessage = 'Este correo electrónico ya está registrado.';
-          break;
-
-        case 'invalid-email':
-          errorMessage = 'Firebase indica que el correo no es válido.';
-          break;
-
-        case 'weak-password':
-          errorMessage = 'La contraseña debe tener al menos 6 caracteres.';
-          break;
-
-        case 'network-request-failed':
-          errorMessage = 'Error de conexión. Revisa tu internet.';
-          break;
-
-        case 'operation-not-allowed':
-          errorMessage =
-              'Activa el registro por correo y contraseña en Firebase.';
-          break;
-
-        default:
-          errorMessage = e.message ?? 'No se pudo crear la cuenta.';
-      }
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMessage),
-          backgroundColor: Colors.red,
-          duration: const Duration(seconds: 5),
-        ),
-      );
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error al registrar: $e'),
-          backgroundColor: Colors.red,
+          content: Text(AuthErrors.getFriendlyErrorMessage(e)),
+          backgroundColor: AppColors.error,
           duration: const Duration(seconds: 5),
         ),
       );

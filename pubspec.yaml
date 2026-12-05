@@ -10,13 +10,10 @@ dependencies:
   cloud_firestore: ^6.10.0
   firebase_auth: ^6.7.0
   firebase_core: ^4.15.0
-  firebase_storage: ^13.6.0
   flutter:
     sdk: flutter
   google_sign_in: ^7.2.0
-  supabase_flutter: ^2.18.3
   http: ^1.2.2
-  share_plus: ^10.1.4
   local_auth: ^3.0.2
   shared_preferences: ^2.5.6
 
@@ -35,12 +32,34 @@ dev_dependencies:
   flutter_launcher_icons: "^0.13.1"
 
 flutter_launcher_icons:
-  image_path: "assets/images/icono.jpg"
+  image_path: "assets/images/logo.png"
+  adaptive_icon_background: "#020617"
+  adaptive_icon_foreground: "assets/images/logo_foreground.png"
+  remove_alpha_ios: true
   android: true
   ios: true
 
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/icono.jpg
+    - assets/images/logo.png
     - assets/images/destinations/
+
+  # Mismas fuentes que la PWA (licencia OFL en assets/fonts).
+  fonts:
+    - family: Geist
+      fonts:
+        - asset: assets/fonts/Geist-Regular.ttf
+        - asset: assets/fonts/Geist-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Geist-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Geist-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Geist-ExtraBold.ttf
+          weight: 800
+    - family: InstrumentSerif
+      fonts:
+        - asset: assets/fonts/InstrumentSerif-Regular.ttf
+        - asset: assets/fonts/InstrumentSerif-Italic.ttf
+          style: italic

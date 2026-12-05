@@ -42,6 +42,9 @@ class AuthService {
             'user-not-found',
             'user-token-expired',
           };
+          // Sin internet: se conserva la sesión guardada para que la app
+          // funcione offline con la caché de Firestore.
+          if (error.code == 'network-request-failed') return user;
           if (!invalidSessionCodes.contains(error.code)) rethrow;
 
           await _auth.signOut();
@@ -80,6 +83,12 @@ class AuthService {
       email: email.trim(),
       password: password,
     );
+  }
+
+  // 1b. Recuperar contraseña: Firebase envía un correo con el enlace.
+  Future<void> sendPasswordResetEmail(String email) async {
+    await _auth.setLanguageCode('es');
+    await _auth.sendPasswordResetEmail(email: email.trim());
   }
 
   // 2. Registro con Correo y Contraseña
@@ -166,7 +175,8 @@ class AuthService {
         'name': name,
         'email': email,
         'avatarUrl': avatarUrl,
-        'role': 'user',
+        // 'role' no se escribe: las reglas compartidas con la PWA lo bloquean
+        // y UserModel asume 'user' cuando no existe.
         if (termsAccepted) 'termsAcceptedAt': FieldValue.serverTimestamp(),
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),

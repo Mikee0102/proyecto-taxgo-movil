@@ -7,6 +7,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/filter_option.dart';
 import '../models/place.dart';
 
+// Se ejecuta en otro isolate para no congelar la interfaz con respuestas grandes.
+Object? _decodeOverpassJson(Uint8List bytes) => jsonDecode(utf8.decode(bytes));
+
 class PlacesService {
   static const String _tlaxcalaBbox = '19.1000,-98.5000,19.6000,-97.9000';
   static const List<String> _overpassEndpoints = [
@@ -14,6 +17,11 @@ class PlacesService {
     'https://overpass.kumi.systems/api/interpreter',
   ];
   static const String _placesCacheKey = 'cached_overpass_places';
+  static const String _placesCacheTimeKey = 'cached_overpass_places_at';
+
+  /// Los lugares de OSM cambian poco: con un caché más reciente que esto no
+  /// se vuelve a consultar Overpass (ahorra datos y carga el mapa al instante).
+  static const Duration cacheMaxAge = Duration(hours: 12);
   static List<Place>? _lastSuccessfulPlaces;
 
   static PlaceCategory _mapOsmTagToCategory(Map<String, dynamic> tags) {
@@ -30,9 +38,27 @@ class PlacesService {
     return PlaceCategory.all;
   }
 
-  static Future<List<Place>> fetchPlacesFromOverpass() async {
+  static Future<bool> _isCacheFresh() async {
+    final preferences = await SharedPreferences.getInstance();
+    final savedAt = preferences.getInt(_placesCacheTimeKey);
+    if (savedAt == null) return false;
+    final age = DateTime.now().difference(
+      DateTime.fromMillisecondsSinceEpoch(savedAt),
+    );
+    return age < cacheMaxAge;
+  }
+
+  /// [forceRefresh] ignora el caché (por ejemplo, al deslizar para actualizar).
+  static Future<List<Place>> fetchPlacesFromOverpass({
+    bool forceRefresh = false,
+  }) async {
     if (_lastSuccessfulPlaces == null) {
       await loadCachedPlaces();
+    }
+    if (!forceRefresh &&
+        _lastSuccessfulPlaces != null &&
+        await _isCacheFresh()) {
+      return _lastSuccessfulPlaces!;
     }
 
     const query =
@@ -66,7 +92,10 @@ class PlacesService {
           continue;
         }
 
-        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        final decoded = await compute(
+          _decodeOverpassJson,
+          response.bodyBytes,
+        );
         if (decoded is! Map<String, dynamic> || decoded['elements'] is! List) {
           debugPrint('Overpass devolvió una respuesta con formato inválido.');
           continue;
@@ -215,6 +244,11 @@ class PlacesService {
       );
       if (!cacheSaved) {
         debugPrint('No se pudo guardar el caché de lugares.');
+      } else {
+        await preferences.setInt(
+          _placesCacheTimeKey,
+          DateTime.now().millisecondsSinceEpoch,
+        );
       }
     } on Exception catch (error) {
       debugPrint('No se pudo guardar el caché de lugares: $error');

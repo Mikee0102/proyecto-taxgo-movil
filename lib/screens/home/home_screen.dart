@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +12,7 @@ import '../../models/user_model.dart';
 import '../map/map_screen.dart';
 import '../profile/profile_screen.dart';
 import './intinerario.dart';
+import '../../utils/avatar_image.dart';
 import '../../styles/app_colors.dart';
 import '../../styles/app_theme_controller.dart';
 import '../../widgets/glass_surface.dart';
@@ -235,22 +235,22 @@ class _HomeScreenState extends State<HomeScreen> {
                   data: NavigationBarThemeData(
                     backgroundColor: Colors.transparent,
                     elevation: 0,
-                    indicatorColor: AppColors.accent.withValues(alpha: 0.2),
+                    indicatorColor: AppColors.accentSecondary,
                     iconTheme: WidgetStateProperty.resolveWith((states) {
                       return IconThemeData(
                         color: states.contains(WidgetState.selected)
-                            ? AppColors.glassText
-                            : AppColors.glassText.withValues(alpha: 0.82),
+                            ? AppColors.accent
+                            : AppColors.muted,
                       );
                     }),
                     labelTextStyle: WidgetStateProperty.resolveWith((states) {
                       return TextStyle(
                         color: states.contains(WidgetState.selected)
-                            ? AppColors.glassText
-                            : AppColors.glassText.withValues(alpha: 0.82),
+                            ? AppColors.accent
+                            : AppColors.muted,
                         fontSize: 11,
                         fontWeight: states.contains(WidgetState.selected)
-                            ? FontWeight.w700
+                            ? FontWeight.w600
                             : FontWeight.w500,
                       );
                     }),
@@ -261,7 +261,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       setState(() => _selectedIndex = index);
                     },
                     backgroundColor: Colors.transparent,
-                    indicatorColor: AppColors.accent.withValues(alpha: 0.2),
+                    indicatorColor: AppColors.accentSecondary,
                     labelBehavior:
                         NavigationDestinationLabelBehavior.alwaysShow,
                     destinations: const [
@@ -448,18 +448,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildHomeHeader() {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.navy,
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(22)),
-        border: Border(
-          bottom: BorderSide(color: AppColors.accent.withValues(alpha: 0.55)),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.navy.withValues(alpha: 0.28),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        // Barra como la de la PWA: fondo del tema y línea fina, sin sombra.
+        color: AppColors.headerGlass,
+        border: Border(bottom: BorderSide(color: AppColors.glassBorder)),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 10, 14, 20),
@@ -476,7 +467,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: AppColors.accent.withValues(alpha: 0.12),
               ),
               clipBehavior: Clip.antiAlias,
-              child: Image.asset('assets/images/icono.jpg', fit: BoxFit.cover),
+              child: Image.asset(
+                'assets/images/logo.png',
+                fit: BoxFit.cover,
+                cacheWidth: 132,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -488,10 +483,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: AppColors.onHeader,
-                        fontSize: 23,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.3,
+                        color: AppColors.textStrong,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
                       ),
                     ),
                   ),
@@ -503,10 +498,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.accent,
+                        // Badge "sky" de la PWA: solo contorno y texto de acento.
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.55),
+                          color: AppColors.accent.withValues(alpha: 0.25),
                           width: 1,
                         ),
                       ),
@@ -515,9 +510,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: AppColors.onPrimary,
+                          color: AppColors.onAccentSecondary,
                           fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -529,14 +524,12 @@ class _HomeScreenState extends State<HomeScreen> {
               tooltip: 'Cerrar sesión',
               onPressed: _signOut,
               style: IconButton.styleFrom(
-                foregroundColor: Colors.white,
-                backgroundColor: AppColors.accent,
+                foregroundColor: AppColors.text,
+                backgroundColor: AppColors.glassSurface,
                 minimumSize: const Size(40, 40),
                 padding: EdgeInsets.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                shape: CircleBorder(side: BorderSide(color: AppColors.border)),
               ),
               icon: const Icon(Icons.logout_rounded),
             ),
@@ -564,30 +557,11 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Icon(Icons.person_rounded, color: AppColors.accentLight, size: 26),
     );
 
-    final trimmedUrl = avatarUrl?.trim();
-    if (trimmedUrl == null || trimmedUrl.isEmpty) {
+    final image = AvatarImage.provider(avatarUrl, cacheSize: 132);
+    if (image == null) {
       return ClipOval(
         child: SizedBox(width: 44, height: 44, child: fallback()),
       );
-    }
-
-    final ImageProvider<Object> image;
-    if (trimmedUrl.startsWith('data:')) {
-      final separator = trimmedUrl.indexOf(',');
-      if (separator < 0) {
-        return ClipOval(
-          child: SizedBox(width: 44, height: 44, child: fallback()),
-        );
-      }
-      try {
-        image = MemoryImage(base64Decode(trimmedUrl.substring(separator + 1)));
-      } on FormatException {
-        return ClipOval(
-          child: SizedBox(width: 44, height: 44, child: fallback()),
-        );
-      }
-    } else {
-      image = NetworkImage(trimmedUrl);
     }
 
     return ClipOval(
@@ -638,9 +612,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      const Color(0xE6071126),
-                      const Color(0x73071126),
-                      const Color(0x18071126),
+                      const Color(0xE6020617),
+                      const Color(0x73020617),
+                      const Color(0x18020617),
                     ],
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
@@ -801,7 +775,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [Color(0x12071126), Color(0xD0071126)],
+                      colors: [Color(0x12020617), Color(0xD0020617)],
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                     ),
@@ -816,7 +790,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xE6071126),
+                      color: const Color(0xE6020617),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: Colors.white.withValues(alpha: 0.28),

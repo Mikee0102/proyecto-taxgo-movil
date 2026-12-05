@@ -24,18 +24,9 @@ class GlassSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Sin sombras, como las tarjetas de la PWA: solo desenfoque y borde fino.
     return Container(
       margin: margin,
-      decoration: BoxDecoration(
-        borderRadius: borderRadius,
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.accentLight.withValues(alpha: 0.14),
-            blurRadius: 26,
-            spreadRadius: -10,
-          ),
-        ],
-      ),
       child: ClipRRect(
         borderRadius: borderRadius,
         child: BackdropFilter(
@@ -50,10 +41,7 @@ class GlassSurface extends StatelessWidget {
                 width: AppColors.glassBorderWidth,
               ),
             ),
-            child: Material(
-              type: MaterialType.transparency,
-              child: child,
-            ),
+            child: Material(type: MaterialType.transparency, child: child),
           ),
         ),
       ),

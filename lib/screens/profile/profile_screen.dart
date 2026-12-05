@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../services/auth_service.dart';
 import '../../services/biometric_service.dart';
 import '../../models/user_model.dart';
+import '../../utils/avatar_image.dart';
 import '../../styles/app_colors.dart';
 import '../../styles/app_theme_controller.dart';
 
@@ -203,9 +204,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final XFile? image = await _picker.pickImage(
         source: ImageSource.gallery,
-        imageQuality: 70,
-        maxWidth: 300,
-        maxHeight: 300,
+        // El avatar vive dentro del documento del usuario, que se escucha en
+        // tiempo real: mientras más ligero, más rápido cargan Inicio y Perfil.
+        imageQuality: 60,
+        maxWidth: 256,
+        maxHeight: 256,
       );
 
       if (image == null) return;
@@ -215,7 +218,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final bytes = await image.readAsBytes();
       final avatarData = 'data:image/jpeg;base64,${base64Encode(bytes)}';
 
-      if (avatarData.length > 700000) {
+      if (avatarData.length > 200000) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('La imagen es muy pesada.')),
@@ -317,7 +320,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
-                      borderRadius: BorderRadius.circular(26),
+                      borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: AppColors.heroBorder),
                     ),
                     child: Stack(
@@ -358,14 +361,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       backgroundColor: AppColors.surface
                                           .withValues(alpha: 0.12),
                                       backgroundImage: hasAvatar
-                                          ? (avatarUrl.startsWith('data:')
-                                                ? MemoryImage(
-                                                    base64Decode(
-                                                      avatarUrl.split(',').last,
-                                                    ),
-                                                  )
-                                                : NetworkImage(avatarUrl)
-                                                      as ImageProvider)
+                                          ? AvatarImage.provider(
+                                              avatarUrl,
+                                              cacheSize: 288,
+                                            )
                                           : null,
                                       child: !hasAvatar
                                           ? Icon(
@@ -427,7 +426,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.88),
+                                  color: AppColors.onHero.withValues(alpha: 0.88),
                                   fontSize: 13,
                                 ),
                               ),
@@ -631,13 +630,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           color: AppColors.profileBorder,
           width: AppColors.glassBorderWidth,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.navy.withValues(alpha: 0.08),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(19),

@@ -51,9 +51,9 @@ class PlaceDetailCard extends StatelessWidget {
 
       if (!launched && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('No se pudo abrir la aplicación de mapas.'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.error,
           ),
         );
       }
@@ -62,7 +62,7 @@ class PlaceDetailCard extends StatelessWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error al abrir cómo llegar: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.error,
           ),
         );
       }
@@ -163,10 +163,10 @@ class PlaceDetailCard extends StatelessWidget {
                           ? Icons.favorite_rounded
                           : Icons.favorite_border_rounded,
                       iconColor: isFavorite
-                          ? AppColors.accentLight
+                          ? AppColors.favorite
                           : AppColors.muted,
                       backgroundColor: isFavorite
-                          ? AppColors.accent.withValues(alpha: 0.16)
+                          ? AppColors.favorite.withValues(alpha: 0.14)
                           : null,
                       tooltip: 'Favorito',
                       onTap: onToggleFavorite,

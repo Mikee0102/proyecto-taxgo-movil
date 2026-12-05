@@ -13,6 +13,7 @@ import '../../models/filter_option.dart';
 import '../../models/place.dart';
 import '../../services/places_service.dart';
 import '../../styles/app_colors.dart';
+import '../../styles/app_theme_controller.dart';
 import '../../widgets/filters.dart';
 import '../../widgets/glass_surface.dart';
 import '../../widgets/map_search_bar.dart';
@@ -101,7 +102,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     setState(() => _hasNetworkConnection = isConnected);
   }
 
-  Future<void> _loadPlacesFromOverpass() async {
+  Future<void> _loadPlacesFromOverpass({bool forceRefresh = false}) async {
     if (!mounted) return;
 
     setState(() {
@@ -114,7 +115,9 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       setState(() => _allPlaces = cachedPlaces);
     }
 
-    final places = await PlacesService.fetchPlacesFromOverpass();
+    final places = await PlacesService.fetchPlacesFromOverpass(
+      forceRefresh: forceRefresh,
+    );
 
     if (!mounted) return;
 
@@ -151,7 +154,10 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   }
 
   Future<void> _refreshMap() async {
-    await Future.wait<void>([_loadPlacesFromOverpass(), _cargarFavoritos()]);
+    await Future.wait<void>([
+      _loadPlacesFromOverpass(forceRefresh: true),
+      _cargarFavoritos(),
+    ]);
   }
 
   String _normalizeText(String text) {
@@ -367,7 +373,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         SnackBar(
           content: Text('Error de ubicación: $e'),
           duration: const Duration(seconds: 8),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.error,
         ),
       );
     }
@@ -457,6 +463,10 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                 TileLayer(
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'com.example.tlaxgomobil',
+                  // En modo oscuro el mapa se oscurece, como en la PWA.
+                  tileBuilder: AppThemeController.instance.isLightMode
+                      ? null
+                      : darkModeTileBuilder,
                 ),
 
                 MarkerLayer(
