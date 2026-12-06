@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../../models/trip.dart';
 import '../../services/biometric_service.dart';
+import '../../services/trip_service.dart';
 import '../../styles/app_colors.dart';
 import '../../widgets/glass_surface.dart';
+import '../trip/trip_screen.dart';
 
 class ItinerariosScreen extends StatefulWidget {
   const ItinerariosScreen({
@@ -36,6 +39,7 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
       .snapshots();
   final Map<String, Stream<QuerySnapshot<Map<String, dynamic>>>>
   _streamsMeGusta = {};
+  late final Stream<Trip?> _streamViajeActivo = TripService.watchActiveTrip();
 
   @override
   void initState() {
@@ -300,6 +304,7 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildIntroBanner(),
+              _buildViajeActivo(),
               if (_puedeCrear) ...[
                 const SizedBox(height: 16),
                 SizedBox(
@@ -692,7 +697,7 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(22),
       child: InkWell(
-        onTap: () => _mostrarDetalles(context, itinerario),
+        onTap: () => _mostrarDetalles(context, itineraryId, itinerario),
         borderRadius: BorderRadius.circular(22),
         child: GlassSurface(
           borderRadius: BorderRadius.circular(22),
@@ -877,10 +882,195 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
     );
   }
 
-  Future<void> _mostrarDetalles(
-    BuildContext context,
+  // ---------------------------------------------------------------------------
+  // Modo viaje
+  // ---------------------------------------------------------------------------
+
+  /// Tarjeta "Viaje en curso" arriba de la lista, para retomar el viaje.
+  Widget _buildViajeActivo() {
+    return StreamBuilder<Trip?>(
+      stream: _streamViajeActivo,
+      builder: (context, snapshot) {
+        final viaje = snapshot.data;
+        if (viaje == null) return const SizedBox.shrink();
+
+        return Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => _abrirViaje(viaje.id, viaje.itineraryId),
+              child: GlassSurface(
+                padding: const EdgeInsets.all(16),
+                borderRadius: BorderRadius.circular(20),
+                borderColor: AppColors.accent.withValues(alpha: 0.5),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.navigation_rounded, color: AppColors.accent),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'VIAJE EN CURSO',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  letterSpacing: 0.8,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.accent,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                viaje.itineraryTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textStrong,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          'Continuar',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.accentDark,
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.accentDark,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: viaje.fraction,
+                        minHeight: 6,
+                        backgroundColor: AppColors.accent.withValues(
+                          alpha: 0.12,
+                        ),
+                        color: AppColors.accent,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${viaje.finishedCount} de ${viaje.stopIds.length} paradas',
+                      style: TextStyle(fontSize: 12, color: AppColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _abrirViaje(String tripId, String itineraryId) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TripScreen(tripId: tripId, itineraryId: itineraryId),
+      ),
+    );
+  }
+
+  Future<void> _iniciarViaje(
+    BuildContext sheetContext,
+    String itineraryId,
     Map<String, dynamic> itinerario,
   ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (FirebaseAuth.instance.currentUser == null) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Inicia sesión para iniciar un viaje.')),
+      );
+      return;
+    }
+
+    final paradas = TripStop.fromItinerary(itinerario);
+    final titulo = itinerario['title']?.toString() ?? 'Itinerario';
+
+    Trip? activo;
+    try {
+      activo = await TripService.getActiveTrip();
+    } catch (_) {
+      // Sin conexión y sin caché: se intenta crear el viaje de todos modos.
+    }
+    if (!mounted) return;
+
+    // Solo un viaje activo a la vez.
+    if (activo != null) {
+      if (activo.itineraryId == itineraryId) {
+        if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+        _abrirViaje(activo.id, itineraryId);
+        return;
+      }
+      final reemplazar = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Ya tienes un viaje en curso'),
+          content: Text(
+            'Estás siguiendo "${activo!.itineraryTitle}". '
+            '¿Quieres cancelarlo y empezar "$titulo"?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('No'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Sí, cambiar'),
+            ),
+          ],
+        ),
+      );
+      if (reemplazar != true || !mounted) return;
+      unawaited(
+        TripService.cancel(
+          activo.id,
+          reason: CancelReason.changeOfPlans,
+          note: 'Cambió a otro itinerario',
+        ).catchError((Object _) {}),
+      );
+    }
+
+    try {
+      final tripId = TripService.startTrip(
+        itineraryId: itineraryId,
+        itineraryTitle: titulo,
+        stops: paradas,
+      );
+      if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+      if (!mounted) return;
+      _abrirViaje(tripId, itineraryId);
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('No se pudo iniciar el viaje: $error')),
+      );
+    }
+  }
+
+  Future<void> _mostrarDetalles(
+    BuildContext context,
+    String itineraryId,
+    Map<String, dynamic> itinerario,
+  ) async {
+    final tieneParadas = TripStop.fromItinerary(itinerario).isNotEmpty;
     final dias = itinerario['days'] is List ? itinerario['days'] as List : [];
     final nombre = itinerario['title']?.toString() ?? 'Itinerario';
     final descripcion =
@@ -1027,6 +1217,18 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                       ],
                     ),
                   ],
+                  if (tieneParadas) ...[
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () =>
+                            _iniciarViaje(context, itineraryId, itinerario),
+                        icon: const Icon(Icons.navigation_rounded),
+                        label: const Text('Iniciar itinerario'),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 22),
                   Row(
                     children: [
@@ -1154,8 +1356,14 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
               final detalle = notas != null && notas.isNotEmpty
                   ? notas
                   : descripcion;
-              final hora = actividad['time']?.toString().trim() ?? '';
+              final hora =
+                  (actividad['start_time'] ?? actividad['time'])
+                      ?.toString()
+                      .trim() ??
+                  '';
               final minutos = actividad['duration_minutes'];
+              // Lugar del mapa que la PWA liga a la parada.
+              final lugar = TripPlace.fromRaw(actividad['place']);
 
               return Padding(
                 padding: const EdgeInsets.only(top: 10),
@@ -1192,6 +1400,30 @@ class _ItinerariosScreenState extends State<ItinerariosScreen> {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
+                          if (lugar != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.place_outlined,
+                                    size: 13,
+                                    color: AppColors.itineraryAccent,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      lugar.label,
+                                      style: TextStyle(
+                                        color: AppColors.itineraryAccent,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           if (hora.isNotEmpty)
                             Padding(
                               padding: const EdgeInsets.only(top: 3),
@@ -1399,6 +1631,9 @@ class _CrearItinerarioDialogState extends State<_CrearItinerarioDialog> {
 
     final fechaInicio = _startDate!;
     final fechaFin = _endDate!;
+    // Id fijo por parada (como la PWA): el Modo viaje guarda el progreso por id.
+    final semilla = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    var consecutivo = 0;
     final dias = _dias.asMap().entries.map((entrada) {
       final dia = entrada.value;
       return {
@@ -1407,6 +1642,7 @@ class _CrearItinerarioDialogState extends State<_CrearItinerarioDialog> {
         'activities': dia.actividades
             .map(
               (actividad) => {
+                'id': 'k$semilla${(consecutivo++).toRadixString(36)}',
                 'title': actividad.titleController.text.trim(),
                 'time': actividad.timeController.text.trim(),
                 'duration_minutes': int.parse(

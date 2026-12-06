@@ -24,6 +24,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Tlax.Go usa tu ubicación para mostrarte lugares cercanos y avisarte cuando llegas a una parada de tu itinerario.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Tlax.Go usa Face ID para proteger tus itinerarios y viajes.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
